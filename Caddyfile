@@ -1,0 +1,26 @@
+:80 {
+	root * /srv
+	encode zstd gzip
+
+	redir / /webui/ 302
+
+	@core path /api/* /auth/* /metrics /healthz /status
+	handle @core {
+		reverse_proxy core:3333 {
+			header_up Host {host}
+			header_up -X-Forwarded-Proto
+			header_up -X-Forwarded-Host
+		}
+	}
+
+	handle /assets/* {
+		root * /srv
+		file_server
+	}
+
+	handle_path /webui/* {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
