@@ -73,6 +73,7 @@ export type AuthProviders = {
   authEnabled: boolean;
   oidcEnabled: boolean;
   localEnabled: boolean;
+  apiTokenEnabled?: boolean;
 };
 
 export type AuthMe = {
@@ -92,11 +93,10 @@ export type AuthSession = {
   };
 };
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, token = getAuthToken()): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   if (init.body) headers.set("Content-Type", "application/json");
-  const token = getAuthToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   const response = await fetch(`${apiBase()}${path}`, {
     ...init,
@@ -137,6 +137,16 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ username, password }),
     }),
+  loginWithApiToken: async (token: string) => {
+    const candidate = token.trim();
+    if (!candidate) throw new Error("请输入 API Token");
+    const session = await request<AuthMe>("/api/v1/auth/me", {}, candidate);
+    if (!session.authenticated || session.authMethod !== "api_token") {
+      throw new Error("API Token 无效");
+    }
+    setAuthToken(candidate);
+    return session;
+  },
   logout: async () => {
     try {
       await request<void>("/api/v1/auth/logout", { method: "POST" });

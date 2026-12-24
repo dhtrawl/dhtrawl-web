@@ -95,6 +95,7 @@ function LoginView({
 }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [apiToken, setApiToken] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,6 +107,21 @@ function LoginView({
     try {
       const session = await api.login(username.trim(), password);
       setAuthToken(session.token);
+      onAuthenticated();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const submitApiToken = async (event: FormEvent) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    try {
+      await api.loginWithApiToken(apiToken);
+      setApiToken("");
       onAuthenticated();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -165,11 +181,6 @@ function LoginView({
                 className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
-            {error ? (
-              <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                {error}
-              </p>
-            ) : null}
             <button
               type="submit"
               disabled={submitting}
@@ -180,8 +191,40 @@ function LoginView({
           </form>
         ) : null}
 
-        {!providers.oidcEnabled && !providers.localEnabled ? (
-          <p className="text-sm text-muted-foreground">当前未启用认证。</p>
+        {providers.apiTokenEnabled ? (
+          <form onSubmit={submitApiToken} className="mt-4 space-y-3">
+            <div className="space-y-1.5">
+              <label htmlFor="api-token" className="text-sm font-medium">
+                API Token
+              </label>
+              <input
+                id="api-token"
+                type="password"
+                value={apiToken}
+                onChange={(event) => setApiToken(event.target.value)}
+                autoComplete="off"
+                required
+                className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={submitting || !apiToken.trim()}
+              className="w-full rounded-md border px-4 py-2 text-sm font-medium disabled:opacity-50"
+            >
+              {submitting ? "验证中…" : "使用 API Token 登录"}
+            </button>
+          </form>
+        ) : null}
+
+        {error ? (
+          <p role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            {error}
+          </p>
+        ) : null}
+
+        {!providers.oidcEnabled && !providers.localEnabled && !providers.apiTokenEnabled ? (
+          <p className="text-sm text-muted-foreground">后端要求认证，但没有可用的登录方式。</p>
         ) : null}
       </div>
     </div>

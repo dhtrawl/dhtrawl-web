@@ -4,7 +4,7 @@
 
 	redir / /webui/ 302
 
-	@core path /api/* /auth/* /plugins/* /metrics /healthz /status
+	@core path /api/* /auth/* /metrics /healthz /status
 	handle @core {
 		reverse_proxy core:3333 {
 			header_up Host {host}
